@@ -1,0 +1,26 @@
+{
+  "name": "@memrails/wizard",
+  "version": "0.1.1",
+  "description": "The guided on-ramp to @memrails/local — scaffolds governed project memory and wires the memrails MCP server into Claude Code in one command.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "memrails-wizard": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "memrails",
+    "memory",
+    "agents",
+    "claude-code",
+    "mcp",
+    "scaffold",
+    "wizard"
+  ]
+}

@@ -1,46 +1,33 @@
 #!/usr/bin/env tsx
 /**
- * Minimal MCP-style stdio server for MemRails.
+ * MemRails MCP server (in-repo, metered).
  *
- * Speaks newline-delimited JSON-RPC over stdin/stdout. This is a transport stub
- * around the in-process tool dispatcher (`src/lib/mcp/tools.ts`); swap it for
- * `@modelcontextprotocol/sdk` when wiring a production MCP client. Supports:
- *   - `tools/list`  → returns MCP_TOOLS
- *   - `tools/call`  → { name, arguments } → dispatchTool result
+ * Spec-compliant MCP over stdio — JSON-RPC 2.0, newline-delimited — via the
+ * shared transport in `src/lib/mcp/stdio.ts` (initialize handshake, tools/list
+ * with `inputSchema`, tools/call → content blocks). The self-hosted
+ * counterpart is the `memrails-mcp` bin in `@memrails/local`, which is
+ * unmetered; this entrypoint installs the billing meter, so retrievals through
+ * it are billed like the API's.
  *
- * Try it:
- *   echo '{"id":1,"method":"tools/list"}' | npm run -s mcp:server
- *   echo '{"id":2,"method":"tools/call","params":{"name":"memrails.memory.retrieve","arguments":{"task_context":"roadmap"}}}' | npm run -s mcp:server
+ * Wire it into Claude Code from the repo root:
+ *   claude mcp add memrails -- npx tsx scripts/mcp-server.ts
+ *
+ * Or poke it by hand:
+ *   printf '%s\n' \
+ *     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
+ *     '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+ *     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+ *     | npm run -s mcp:server
  */
-import { createInterface } from 'node:readline';
-import { MCP_TOOLS, dispatchTool } from '@/lib/mcp/tools';
+// Side-effect import: installs the billing meter for the managed path.
+import '@/lib/billing/meter';
+import { serveMcpStdio } from '@/lib/mcp/stdio';
+import { flushAuthority, closeDb } from '@/lib/memory/authority';
 
-const rl = createInterface({ input: process.stdin });
-
-function reply(obj: unknown) {
-  process.stdout.write(`${JSON.stringify(obj)}\n`);
-}
-
-rl.on('line', async (line) => {
-  const trimmed = line.trim();
-  if (!trimmed) return;
-  let msg: { id?: unknown; method?: string; params?: { name?: string; arguments?: Record<string, unknown> } };
-  try {
-    msg = JSON.parse(trimmed);
-  } catch {
-    reply({ error: 'invalid_json' });
-    return;
-  }
-  try {
-    if (msg.method === 'tools/list') {
-      reply({ id: msg.id, result: { tools: MCP_TOOLS } });
-    } else if (msg.method === 'tools/call') {
-      const result = await dispatchTool(msg.params?.name ?? '', msg.params?.arguments ?? {});
-      reply({ id: msg.id, result });
-    } else {
-      reply({ id: msg.id, error: `unknown_method:${msg.method}` });
-    }
-  } catch (err) {
-    reply({ id: msg.id, error: (err as Error).message });
-  }
+void serveMcpStdio({
+  info: { name: 'memrails', version: 'dev' },
+  onClose: async () => {
+    await flushAuthority();
+    await closeDb();
+  },
 });

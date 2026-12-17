@@ -31,6 +31,8 @@
     "ledger:export": "tsx scripts/export-ledger.ts",
     "package:local": "tsup --config packages/local/tsup.config.ts",
     "package:verify": "tsx scripts/verify-local-package.ts",
+    "wizard:build": "tsup --config packages/wizard/tsup.config.ts",
+    "wizard:verify": "tsx scripts/verify-wizard-package.ts",
     "conformance": "vitest run tests/conformance",
     "conformance:pg": "MEMRAILS_AUTHORITY=postgres MEMRAILS_PG_DIR=:memory: vitest run tests/conformance"
   },
