@@ -13,7 +13,9 @@ export, and eject with; self-hosted runtimes are **unmetered by default**
 ## Quickstart
 
 ```ts
-import { write, retrieve, supersede, exportRecords, projectMarkdown, flushAuthority } from '@memrails/local';
+import { ensureAuthorityReady, write, retrieve, flushAuthority, closeDb } from '@memrails/local';
+
+await ensureAuthorityReady(); // hydrate before the first read — required for postgres, no-op for file
 
 write({ content: 'We chose PageIndex-style tree retrieval over vector top-k.', tags: ['decision'], confidence: 0.9 });
 
@@ -23,7 +25,22 @@ const bundle = retrieve({ task_context: 'why not vector top-k?' });
 // bundle.retrieval_trace — mode, branches, filters, planner (name@version)
 
 await flushAuthority(); // durable before exit
+await closeDb();        // release embedded Postgres so the process can exit
 ```
+
+The reads (`retrieve`, `getRecord`, …) are synchronous over a hydrated
+snapshot; writes are journaled and made durable by `flushAuthority()`. In
+`postgres` mode a read before `ensureAuthorityReady()` fails loudly with
+`authority_not_hydrated` rather than silently reading an empty store.
+
+## MCP server
+
+The package ships **`memrails-mcp`**, a spec-compliant MCP server over stdio
+(JSON-RPC 2.0) exposing `memory_retrieve`, `memory_write`, `memory_inspect`,
+`memory_map`, `memory_project`, and `memory_graph`. It uses the same env
+contract as the library and is unmetered. The quickest setup is
+[`@memrails/wizard`](../wizard/README.md), which scaffolds the project and the
+Claude Code `.mcp.json` for you.
 
 ## Environment
 

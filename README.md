@@ -80,15 +80,32 @@ infrastructure** (storage) — managed and invisible, no BYO. Every retrieval
 returns minimal `usage` and logs a billing + internal-cost event.
 See `knowledge/billing-model.md` and `knowledge/federation.md`.
 
+## Get started in one command
+
+```bash
+npx @memrails/wizard my-project   # scaffold governed memory + wire it into Claude Code
+```
+
+`@memrails/wizard` is the on-ramp; `@memrails/local` is the runtime it sets
+up. The wizard writes a `knowledge/` corpus, runtime config, an artifact key,
+and a project `.mcp.json`, then installs the runtime — launch Claude Code in
+the project and the `memory_*` tools are there. See `packages/wizard/README.md`.
+
 ## SDKs & MCP
 
 - **TypeScript:** `src/sdk/index.ts` — `new MemRails().memory.retrieve(...)`
 - **Python:** `sdk/python/memrails` — `MemRails().memory.retrieve(...)`
 - **CLI:** `npm run memrails -- <retrieve|write|map|inspect>`
-- **MCP:** `src/lib/mcp/tools.ts` + `npm run mcp:server` (stdio JSON-RPC stub)
+- **MCP:** spec-compliant stdio server (JSON-RPC 2.0: `initialize` handshake,
+  `memory_*` tools with `inputSchema`) — shared transport in
+  `src/lib/mcp/stdio.ts`. In-repo (metered): `claude mcp add memrails -- npx tsx scripts/mcp-server.ts`.
+  Self-hosted (unmetered): the `memrails-mcp` bin in `@memrails/local`.
 - **Embedded:** `@memrails/local` (`packages/local/`) — the contract kernel
   in-process, self-hosted and unmetered. `npm run package:local` builds it;
   `npm run package:verify` smokes the built artifact.
+- **On-ramp:** `@memrails/wizard` (`packages/wizard/`). `npm run wizard:verify`
+  packs the runtime, scaffolds and installs into a temp project, and completes
+  a real MCP handshake against the installed server.
 
 ## Contract & conformance
 

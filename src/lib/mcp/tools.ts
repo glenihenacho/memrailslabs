@@ -13,8 +13,9 @@ import { memoryMap } from '@/lib/memory';
 import { projectMarkdown } from '@/lib/memory/project-md';
 import { graphQuery, type GraphQueryType } from '@/lib/rails/graph';
 import { ensureAuthorityReady, flushAuthority } from '@/lib/memory/authority';
-// Side-effect import: installs the billing meter so MCP retrievals stay billed.
-import '@/lib/billing/meter';
+// No billing import here: metering is the entrypoint's choice (the C0 seam).
+// `scripts/mcp-server.ts` installs the meter for the managed path; the
+// self-hosted `memrails-mcp` bin in `@memrails/local` stays unmetered (§5.8).
 
 export type McpTool = {
   name: string;
